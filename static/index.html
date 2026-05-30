@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>外教课程排期系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f7fa; color: #333; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        h1 { color: #2c3e50; margin-bottom: 20px; }
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 2px solid #e0e0e0; }
+        .tab { padding: 12px 24px; background: none; border: none; cursor: pointer; font-size: 16px; color: #7f8c8d; border-bottom: 3px solid transparent; transition: all 0.3s; }
+        .tab.active { color: #3498db; border-bottom-color: #3498db; font-weight: 600; }
+        .tab:hover { color: #3498db; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .card h2 { color: #2c3e50; margin-bottom: 15px; font-size: 18px; }
+        form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group.full { grid-column: 1 / -1; }
+        label { margin-bottom: 5px; font-size: 14px; color: #555; font-weight: 500; }
+        input, select, textarea { padding: 10px 12px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; transition: border 0.3s; }
+        input:focus, select:focus, textarea:focus { outline: none; border-color: #3498db; }
+        .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .checkbox-group label { display: flex; align-items: center; gap: 5px; margin: 0; cursor: pointer; }
+        button { padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.3s; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #229954; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: #f8f9fa; font-weight: 600; color: #555; }
+        tr:hover { background: #f8f9fa; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .status-active { background: #d4edda; color: #155724; }
+        .status-inactive { background: #f8d7da; color: #721c24; }
+        .time-slot { display: inline-block; padding: 4px 10px; border-radius: 4px; font-size: 12px; background: #e3f2fd; color: #1565c0; margin-right: 5px; }
+        .language-tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; background: #f3e5f5; color: #6a1b9a; margin-right: 3px; }
+        .action-btns { display: flex; gap: 8px; }
+        .action-btns button { padding: 6px 12px; font-size: 12px; }
+        .teacher-group { margin-bottom: 25px; border-left: 4px solid #3498db; padding-left: 15px; }
+        .teacher-group h3 { color: #2c3e50; margin-bottom: 10px; }
+        .course-item { background: #f8f9fa; padding: 12px; border-radius: 6px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .course-info { flex: 1; }
+        .course-info strong { color: #2c3e50; }
+        .course-info span { color: #7f8c8d; margin-left: 10px; }
+        .stats-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; text-align: center; }
+        .stats-card .hours { font-size: 48px; font-weight: bold; }
+        .stats-card .label { font-size: 14px; opacity: 0.9; }
+        .empty { text-align: center; padding: 40px; color: #95a5a6; }
+        .alert { padding: 12px 16px; border-radius: 6px; margin-bottom: 15px; }
+        .alert-error { background: #fdecea; color: #c0392b; border: 1px solid #f5c6cb; }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 30px; border-radius: 8px; max-width: 500px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-content h3 { margin-bottom: 20px; }
+        .conflict-info { background: #fff3cd; border: 1px solid #ffeaa7; padding: 10px; border-radius: 6px; margin-bottom: 15px; color: #856404; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .section-header select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 外教课程排期系统</h1>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="teachers">外教档案</button>
+            <button class="tab" data-tab="courses">课程排期</button>
+            <button class="tab" data-tab="today">今日排课</button>
+            <button class="tab" data-tab="stats">课时统计</button>
+        </div>
+
+        <div id="alert-container"></div>
+
+        <div id="teachers" class="tab-content active">
+            <div class="card">
+                <h2>添加外教</h2>
+                <form id="teacher-form">
+                    <input type="hidden" id="teacher-id">
+                    <div class="form-group">
+                        <label>姓名</label>
+                        <input type="text" id="teacher-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>母语</label>
+                        <input type="text" id="teacher-native" required>
+                    </div>
+                    <div class="form-group">
+                        <label>签约状态</label>
+                        <select id="teacher-status">
+                            <option value="在职">在职</option>
+                            <option value="离职">离职</option>
+                        </select>
+                    </div>
+                    <div class="form-group full">
+                        <label>教授语言</label>
+                        <div class="checkbox-group" id="language-checkboxes">
+                            <label><input type="checkbox" value="英语"> 英语</label>
+                            <label><input type="checkbox" value="日语"> 日语</label>
+                            <label><input type="checkbox" value="韩语"> 韩语</label>
+                            <label><input type="checkbox" value="法语"> 法语</label>
+                            <label><input type="checkbox" value="德语"> 德语</label>
+                            <label><input type="checkbox" value="西班牙语"> 西班牙语</label>
+                        </div>
+                    </div>
+                    <div class="form-group full">
+                        <button type="submit" class="btn-primary">保存外教</button>
+                        <button type="button" class="btn-secondary" id="reset-teacher-form" style="margin-left: 10px;">重置</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>外教列表</h2>
+                <table id="teachers-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>姓名</th>
+                            <th>母语</th>
+                            <th>教授语言</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="courses" class="tab-content">
+            <div class="card">
+                <h2>安排课程</h2>
+                <div id="course-conflict-alert"></div>
+                <form id="course-form">
+                    <input type="hidden" id="course-id">
+                    <div class="form-group">
+                        <label>外教</label>
+                        <select id="course-teacher" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>学员姓名</label>
+                        <input type="text" id="course-student" required>
+                    </div>
+                    <div class="form-group">
+                        <label>语言</label>
+                        <select id="course-language" required>
+                            <option value="英语">英语</option>
+                            <option value="日语">日语</option>
+                            <option value="韩语">韩语</option>
+                            <option value="法语">法语</option>
+                            <option value="德语">德语</option>
+                            <option value="西班牙语">西班牙语</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>日期</label>
+                        <input type="date" id="course-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>时段</label>
+                        <select id="course-slot" required>
+                            <option value="上午">上午</option>
+                            <option value="下午">下午</option>
+                            <option value="晚上">晚上</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>时长(小时)</label>
+                        <input type="number" id="course-duration" step="0.5" min="0.5" value="1" required>
+                    </div>
+                    <div class="form-group full">
+                        <button type="button" class="btn-secondary" id="check-conflict-btn">检查冲突</button>
+                        <button type="submit" class="btn-primary" style="margin-left: 10px;">保存课程</button>
+                        <button type="button" class="btn-secondary" id="reset-course-form" style="margin-left: 10px;">重置</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>所有课程</h2>
+                <table id="courses-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>外教</th>
+                            <th>学员</th>
+                            <th>语言</th>
+                            <th>日期</th>
+                            <th>时段</th>
+                            <th>时长</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="today" class="tab-content">
+            <div class="card">
+                <div class="section-header">
+                    <h2>今日排课</h2>
+                    <span id="today-date" style="color: #7f8c8d;"></span>
+                </div>
+                <div id="today-courses"></div>
+            </div>
+        </div>
+
+        <div id="stats" class="tab-content">
+            <div class="card">
+                <div class="section-header">
+                    <h2>本月课时统计</h2>
+                    <select id="stats-teacher-select"></select>
+                </div>
+                <div id="stats-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        const LANGUAGES = ['英语', '日语', '韩语', '法语', '德语', '西班牙语'];
+        const TIME_SLOTS = ['上午', '下午', '晚上'];
+
+        function showAlert(message, type = 'success') {
+            const container = document.getElementById('alert-container');
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            container.appendChild(alert);
+            setTimeout(() => alert.remove(), 3000);
+        }
+
+        async function apiCall(url, options = {}) {
+            const response = await fetch(url, {
+                headers: { 'Content-Type': 'application/json', ...options.headers },
+                ...options
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw { status: response.status, data };
+            }
+            return data;
+        }
+
+        function formatDate(date) {
+            return date.toISOString().split('T')[0];
+        }
+
+        async function loadTeachers() {
+            const teachers = await apiCall(`${API_BASE}/teachers`);
+            const tbody = document.querySelector('#teachers-table tbody');
+            tbody.innerHTML = '';
+
+            if (teachers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty">暂无外教数据</td></tr>';
+                return;
+            }
+
+            teachers.forEach(t => {
+                const tr = document.createElement('tr');
+                const langTags = t.teaching_languages.map(l => `<span class="language-tag">${l}</span>`).join('');
+                const statusClass = t.status === '在职' ? 'status-active' : 'status-inactive';
+                tr.innerHTML = `
+                    <td>${t.id}</td>
+                    <td><strong>${t.name}</strong></td>
+                    <td>${t.native_language}</td>
+                    <td>${langTags}</td>
+                    <td><span class="status-badge ${statusClass}">${t.status}</span></td>
+                    <td class="action-btns">
+                        <button class="btn-primary" onclick="editTeacher(${t.id})">编辑</button>
+                        <button class="btn-danger" onclick="deleteTeacher(${t.id})">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            updateTeacherSelects(teachers);
+        }
+
+        function updateTeacherSelects(teachers) {
+            const activeTeachers = teachers.filter(t => t.status === '在职');
+            
+            const courseSelect = document.getElementById('course-teacher');
+            courseSelect.innerHTML = '<option value="">请选择外教</option>';
+            activeTeachers.forEach(t => {
+                courseSelect.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+            });
+
+            const statsSelect = document.getElementById('stats-teacher-select');
+            statsSelect.innerHTML = '<option value="">请选择外教</option>';
+            teachers.forEach(t => {
+                statsSelect.innerHTML += `<option value="${t.id}">${t.name}</option>`;
+            });
+        }
+
+        function getSelectedLanguages() {
+            const checkboxes = document.querySelectorAll('#language-checkboxes input:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        function setSelectedLanguages(languages) {
+            const checkboxes = document.querySelectorAll('#language-checkboxes input');
+            checkboxes.forEach(cb => {
+                cb.checked = languages.includes(cb.value);
+            });
+        }
+
+        async function saveTeacher(e) {
+            e.preventDefault();
+            const id = document.getElementById('teacher-id').value;
+            const name = document.getElementById('teacher-name').value.trim();
+            const nativeLanguage = document.getElementById('teacher-native').value.trim();
+            const status = document.getElementById('teacher-status').value;
+            const teachingLanguages = getSelectedLanguages();
+
+            if (teachingLanguages.length === 0) {
+                showAlert('请至少选择一种教授语言', 'error');
+                return;
+            }
+
+            const data = { name, native_language: nativeLanguage, teaching_languages: teachingLanguages, status };
+
+            try {
+                if (id) {
+                    await apiCall(`${API_BASE}/teachers/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+                    showAlert('外教信息更新成功');
+                } else {
+                    await apiCall(`${API_BASE}/teachers`, { method: 'POST', body: JSON.stringify(data) });
+                    showAlert('外教添加成功');
+                }
+                resetTeacherForm();
+                loadTeachers();
+            } catch (err) {
+                showAlert(err.data?.error || '操作失败', 'error');
+            }
+        }
+
+        async function editTeacher(id) {
+            const teacher = await apiCall(`${API_BASE}/teachers/${id}`);
+            document.getElementById('teacher-id').value = teacher.id;
+            document.getElementById('teacher-name').value = teacher.name;
+            document.getElementById('teacher-native').value = teacher.native_language;
+            document.getElementById('teacher-status').value = teacher.status;
+            setSelectedLanguages(teacher.teaching_languages);
+            document.querySelector('.tab[data-tab="teachers"]').click();
+            document.getElementById('teacher-name').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteTeacher(id) {
+            if (!confirm('确定要删除该外教吗？')) return;
+            try {
+                await apiCall(`${API_BASE}/teachers/${id}`, { method: 'DELETE' });
+                showAlert('删除成功');
+                loadTeachers();
+            } catch (err) {
+                showAlert('删除失败：该外教可能已有课程安排', 'error');
+            }
+        }
+
+        function resetTeacherForm() {
+            document.getElementById('teacher-form').reset();
+            document.getElementById('teacher-id').value = '';
+            setSelectedLanguages([]);
+        }
+
+        async function checkConflict() {
+            const teacherId = document.getElementById('course-teacher').value;
+            const date = document.getElementById('course-date').value;
+            const timeSlot = document.getElementById('course-slot').value;
+            const courseId = document.getElementById('course-id').value;
+            const alertDiv = document.getElementById('course-conflict-alert');
+
+            if (!teacherId || !date || !timeSlot) {
+                alertDiv.innerHTML = '<div class="alert alert-error">请先选择外教、日期和时段</div>';
+                return;
+            }
+
+            try {
+                const params = new URLSearchParams({ teacher_id: teacherId, date, time_slot: timeSlot });
+                if (courseId) params.append('exclude_id', courseId);
+                const result = await apiCall(`${API_BASE}/check-conflict?${params}`);
+
+                if (result.has_conflict) {
+                    const c = result.conflict;
+                    alertDiv.innerHTML = `
+                        <div class="alert alert-error">
+                            <strong>⚠️ 档期冲突！</strong><br>
+                            该外教在 ${date} ${timeSlot} 已有课程：<br>
+                            学员：${c.student_name} | 语言：${c.language} | 时长：${c.duration}小时
+                        </div>
+                    `;
+                } else {
+                    alertDiv.innerHTML = '<div class="alert alert-success">✅ 该时段可以排课</div>';
+                }
+            } catch (err) {
+                alertDiv.innerHTML = `<div class="alert alert-error">检查失败：${err.data?.error || '未知错误'}</div>`;
+            }
+        }
+
+        async function saveCourse(e) {
+            e.preventDefault();
+            const id = document.getElementById('course-id').value;
+            const teacherId = parseInt(document.getElementById('course-teacher').value);
+            const studentName = document.getElementById('course-student').value.trim();
+            const language = document.getElementById('course-language').value;
+            const date = document.getElementById('course-date').value;
+            const timeSlot = document.getElementById('course-slot').value;
+            const duration = parseFloat(document.getElementById('course-duration').value);
+
+            const data = { teacher_id: teacherId, student_name: studentName, language, date, time_slot: timeSlot, duration };
+
+            try {
+                if (id) {
+                    await apiCall(`${API_BASE}/courses/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+                    showAlert('课程更新成功');
+                } else {
+                    await apiCall(`${API_BASE}/courses`, { method: 'POST', body: JSON.stringify(data) });
+                    showAlert('课程安排成功');
+                }
+                resetCourseForm();
+                loadCourses();
+                document.getElementById('course-conflict-alert').innerHTML = '';
+            } catch (err) {
+                if (err.status === 409 && err.data?.conflict) {
+                    const c = err.data.conflict;
+                    document.getElementById('course-conflict-alert').innerHTML = `
+                        <div class="alert alert-error">
+                            <strong>⚠️ 档期冲突！</strong> ${err.data.message}<br>
+                            已有课程：学员 ${c.student_name} | 语言：${c.language} | 时长：${c.duration}小时
+                        </div>
+                    `;
+                } else {
+                    showAlert(err.data?.message || err.data?.error || '操作失败', 'error');
+                }
+            }
+        }
+
+        async function loadCourses() {
+            const courses = await apiCall(`${API_BASE}/courses`);
+            const tbody = document.querySelector('#courses-table tbody');
+            tbody.innerHTML = '';
+
+            if (courses.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无课程安排</td></tr>';
+                return;
+            }
+
+            courses.forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${c.id}</td>
+                    <td><strong>${c.teacher_name}</strong></td>
+                    <td>${c.student_name}</td>
+                    <td><span class="language-tag">${c.language}</span></td>
+                    <td>${c.date}</td>
+                    <td><span class="time-slot">${c.time_slot}</span></td>
+                    <td>${c.duration}h</td>
+                    <td class="action-btns">
+                        <button class="btn-primary" onclick="editCourse(${c.id})">编辑</button>
+                        <button class="btn-danger" onclick="deleteCourse(${c.id})">删除</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function editCourse(id) {
+            const course = await apiCall(`${API_BASE}/courses/${id}`);
+            document.getElementById('course-id').value = course.id;
+            document.getElementById('course-teacher').value = course.teacher_id;
+            document.getElementById('course-student').value = course.student_name;
+            document.getElementById('course-language').value = course.language;
+            document.getElementById('course-date').value = course.date;
+            document.getElementById('course-slot').value = course.time_slot;
+            document.getElementById('course-duration').value = course.duration;
+            document.querySelector('.tab[data-tab="courses"]').click();
+            document.getElementById('course-teacher').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        async function deleteCourse(id) {
+            if (!confirm('确定要删除该课程吗？')) return;
+            try {
+                await apiCall(`${API_BASE}/courses/${id}`, { method: 'DELETE' });
+                showAlert('删除成功');
+                loadCourses();
+            } catch (err) {
+                showAlert('删除失败', 'error');
+            }
+        }
+
+        function resetCourseForm() {
+            document.getElementById('course-form').reset();
+            document.getElementById('course-id').value = '';
+            document.getElementById('course-date').value = formatDate(new Date());
+        }
+
+        async function loadTodayCourses() {
+            document.getElementById('today-date').textContent = formatDate(new Date());
+            const result = await apiCall(`${API_BASE}/today-courses`);
+            const container = document.getElementById('today-courses');
+
+            if (Object.keys(result).length === 0) {
+                container.innerHTML = '<div class="empty">今日暂无课程安排</div>';
+                return;
+            }
+
+            let html = '';
+            for (const [teacherName, courses] of Object.entries(result)) {
+                html += `<div class="teacher-group"><h3>👨‍🏫 ${teacherName}</h3>`;
+                courses.forEach(c => {
+                    html += `
+                        <div class="course-item">
+                            <div class="course-info">
+                                <span class="time-slot">${c.time_slot}</span>
+                                <strong>学员：${c.student_name}</strong>
+                                <span>${c.language}</span>
+                                <span>${c.duration}小时</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+            container.innerHTML = html;
+        }
+
+        async function loadMonthlyStats() {
+            const teacherId = document.getElementById('stats-teacher-select').value;
+            const container = document.getElementById('stats-result');
+
+            if (!teacherId) {
+                container.innerHTML = '<div class="empty">请选择外教查看本月课时统计</div>';
+                return;
+            }
+
+            const result = await apiCall(`${API_BASE}/monthly-hours/${teacherId}`);
+            container.innerHTML = `
+                <div class="stats-card">
+                    <div class="hours">${result.monthly_hours}</div>
+                    <div class="label">${result.teacher_name} 本月课时（小时）</div>
+                </div>
+            `;
+        }
+
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+
+                if (tab.dataset.tab === 'today') loadTodayCourses();
+                if (tab.dataset.tab === 'courses') {
+                    loadTeachers();
+                    loadCourses();
+                }
+            });
+        });
+
+        document.getElementById('teacher-form').addEventListener('submit', saveTeacher);
+        document.getElementById('reset-teacher-form').addEventListener('click', resetTeacherForm);
+        document.getElementById('course-form').addEventListener('submit', saveCourse);
+        document.getElementById('reset-course-form').addEventListener('click', resetCourseForm);
+        document.getElementById('check-conflict-btn').addEventListener('click', checkConflict);
+        document.getElementById('stats-teacher-select').addEventListener('change', loadMonthlyStats);
+
+        async function init() {
+            document.getElementById('course-date').value = formatDate(new Date());
+            await loadTeachers();
+            await loadCourses();
+        }
+
+        init();
+    </script>
+</body>
+</html>
